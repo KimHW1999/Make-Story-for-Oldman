@@ -1,0 +1,29 @@
+# Environment variables
+.env
+
+# Secrets committed as plain text files (e.g. tts/tts/api.txt)
+api.txt
+
+# Node modules
+node_modules/
+
+# Logs
+*.log
+npm-debug.log*
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Backup
+backup/
+
+# Local Python test env (contains a full venv, GB-scale)
+voxcpm_test/
+
+# Generated runtime content (audio / storybook output, not source)
+audio_output/
+saved_storybooks/
+
+# Local tool settings
+.claude/settings.local.json

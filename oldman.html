@@ -1,0 +1,133 @@
+<!DOCTYPE HTML>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>고령자 정보 등록</title>
+  <link rel="stylesheet" href="assets/css/main.css" />
+  <link rel="stylesheet" href="assets/css/custom-responsive.css" />
+</head>
+<body>
+  <div id="wrapper">
+    <header id="header"><a href="index.html" class="logo">메인으로</a></header>
+    <div id="main" class="post">
+      <header class="major"><h1>고령자 정보 등록</h1></header>
+      <section>
+        <form id="elderlyPersonForm">
+          <div class="fields">
+            <div class="field">
+              <label for="elderly_id">고령자 ID</label>
+              <input id="elderly_id" type="number" placeholder="예: 206990" required />
+            </div>
+            <div class="field">
+              <label for="name">이름</label>
+              <input id="name" type="text" placeholder="예: 김영희" required />
+            </div>
+            <div class="field">
+              <label for="age">나이</label>
+              <input id="age" type="number" min="60" required />
+            </div>
+            <div class="field">
+              <label for="gender">성별</label>
+              <select id="gender" required>
+                <option value="">선택</option>
+                <option value="M">남</option>
+                <option value="F">여</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="guardian_status">등록자 유형</label>
+              <select id="guardian_status">
+                <option value="none">없음</option>
+                <option value="caregiver">요양사</option>
+                <option value="family">가족</option>
+                <option value="facility">시설</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="hometown">고향</label>
+              <input id="hometown" type="text" placeholder="예: 경주" />
+            </div>
+            <div class="field">
+              <label for="occupation">직업</label>
+              <input id="occupation" type="text" placeholder="예: 교사" />
+            </div>
+            <div class="field">
+              <label for="memorable_place">추억의 장소</label>
+              <input id="memorable_place" type="text" placeholder="예: 남산" />
+            </div>
+            <div class="field">
+              <label for="speech_pattern">말투 / 성격</label>
+              <input id="speech_pattern" type="text" placeholder="예: 따뜻하고 친근한 말투" />
+            </div>
+            <div class="field">
+              <label for="registered_at">등록일자</label>
+              <input id="registered_at" type="date" required />
+            </div>
+            <div class="field">
+              <label for="registered_by">등록자 / 기관명</label>
+              <input id="registered_by" type="text" placeholder="예: 서울요양병원" />
+            </div>
+            <div class="field">
+              <label for="activity_level">활동 수준</label>
+              <select id="activity_level">
+                <option value="active">활동적</option>
+                <option value="moderate">중간</option>
+                <option value="limited">제한적</option>
+                <option value="dependent">의존적</option>
+              </select>
+            </div>
+            <div class="field" style="grid-column: 1 / -1;">
+              <label for="family_story">가족 이야기</label>
+              <textarea id="family_story" rows="4" placeholder="가족 이야기 및 개인적 추억"></textarea>
+            </div>
+            <div class="field" style="grid-column: 1 / -1;">
+              <label for="note">상세 메모</label>
+              <textarea id="note" rows="4" placeholder="상세 메모 및 기타 정보"></textarea>
+            </div>
+          </div>
+          <ul class="actions" style="margin-top:1rem">
+            <li><button type="submit" class="button primary">DB 저장</button></li>
+            <li><a href="index.html" class="button">회상 콘텐츠 생성으로 가기</a></li>
+          </ul>
+        </form>
+        <pre id="saveResult" style="white-space:pre-wrap"></pre>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    const form = document.getElementById('elderlyPersonForm');
+    const out = document.getElementById('saveResult');
+    form.addEventListener('submit', async function (e) {
+      e.preventDefault(); out.textContent = '';
+      const body = {
+        elderly_id: Number(document.getElementById('elderly_id').value),
+        name: document.getElementById('name').value.trim(),
+        age: Number(document.getElementById('age').value),
+        gender: document.getElementById('gender').value,
+        guardian_status: document.getElementById('guardian_status').value,
+        hometown: document.getElementById('hometown').value.trim(),
+        occupation: document.getElementById('occupation').value.trim(),
+        memorable_place: document.getElementById('memorable_place').value.trim(),
+        speech_pattern: document.getElementById('speech_pattern').value.trim(),
+        registered_at: document.getElementById('registered_at').value,
+        registered_by: document.getElementById('registered_by').value.trim(),
+        activity_level: document.getElementById('activity_level').value,
+        family_story: document.getElementById('family_story').value.trim(),
+        note: document.getElementById('note').value.trim(),
+      };
+      try {
+        const res = await fetch('/api/elderly-person', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || res.statusText);
+        out.textContent = `저장 성공: #${data.elderly_id}`;
+      } catch (err) {
+        out.textContent = '저장 실패: ' + err.message;
+      }
+    });
+  </script>
+</body>
+</html>

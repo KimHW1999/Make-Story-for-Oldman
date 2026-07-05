@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>수퍼톤 TTS 변환기</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    .container {
+      max-width: 900px;
+      margin: 0 auto;
+      background: white;
+      border-radius: 20px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+      padding: 40px;
+    }
+
+    h1 {
+      text-align: center;
+      color: #333;
+      margin-bottom: 10px;
+      font-size: 2.5em;
+    }
+
+    .subtitle {
+      text-align: center;
+      color: #666;
+      margin-bottom: 40px;
+      font-size: 1.1em;
+    }
+
+    .section {
+      margin-bottom: 30px;
+    }
+
+    .section-title {
+      font-size: 1.3em;
+      color: #667eea;
+      margin-bottom: 15px;
+      font-weight: 600;
+    }
+
+    .form-group {
+      margin-bottom: 20px;
+    }
+
+    label {
+      display: block;
+      margin-bottom: 8px;
+      color: #555;
+      font-weight: 500;
+    }
+
+    select, textarea, input {
+      width: 100%;
+      padding: 12px;
+      border: 2px solid #e0e0e0;
+      border-radius: 8px;
+      font-size: 16px;
+      transition: border-color 0.3s;
+    }
+
+    select:focus, textarea:focus, input:focus {
+      outline: none;
+      border-color: #667eea;
+    }
+
+    textarea {
+      min-height: 150px;
+      resize: vertical;
+      font-family: inherit;
+    }
+
+    button {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      border: none;
+      padding: 15px 30px;
+      border-radius: 8px;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.2s, box-shadow 0.2s;
+      width: 100%;
+    }
+
+    button:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+    }
+
+    button:active {
+      transform: translateY(0);
+    }
+
+    button:disabled {
+      background: #ccc;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .loading {
+      display: none;
+      text-align: center;
+      margin: 20px 0;
+      color: #667eea;
+      font-weight: 500;
+    }
+
+    .loading.active {
+      display: block;
+    }
+
+    .spinner {
+      border: 3px solid #f3f3f3;
+      border-top: 3px solid #667eea;
+      border-radius: 50%;
+      width: 40px;
+      height: 40px;
+      animation: spin 1s linear infinite;
+      margin: 10px auto;
+    }
+
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+
+    .audio-player {
+      margin-top: 20px;
+      padding: 20px;
+      background: #f8f9fa;
+      border-radius: 10px;
+      display: none;
+    }
+
+    .audio-player.active {
+      display: block;
+    }
+
+    audio {
+      width: 100%;
+      margin-top: 10px;
+    }
+
+    .success-message {
+      color: #28a745;
+      font-weight: 500;
+      margin-bottom: 10px;
+    }
+
+    .error-message {
+      color: #dc3545;
+      background: #f8d7da;
+      padding: 15px;
+      border-radius: 8px;
+      margin-top: 20px;
+      display: none;
+    }
+
+    .error-message.active {
+      display: block;
+    }
+
+    .voice-info {
+      background: #e8f4f8;
+      padding: 10px;
+      border-radius: 5px;
+      margin-top: 10px;
+      font-size: 0.9em;
+      color: #555;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 30px;
+      border-bottom: 2px solid #e0e0e0;
+    }
+
+    .tab {
+      padding: 12px 24px;
+      background: none;
+      border: none;
+      border-bottom: 3px solid transparent;
+      color: #666;
+      cursor: pointer;
+      font-size: 16px;
+      font-weight: 500;
+      transition: all 0.3s;
+      width: auto;
+    }
+
+    .tab:hover {
+      color: #667eea;
+      transform: none;
+      box-shadow: none;
+    }
+
+    .tab.active {
+      color: #667eea;
+      border-bottom-color: #667eea;
+    }
+
+    .tab-content {
+      display: none;
+    }
+
+    .tab-content.active {
+      display: block;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>수퍼톤 TTS 변환기</h1>
+    <p class="subtitle">텍스트를 자연스러운 음성으로 변환하세요</p>
+
+    <div class="tabs">
+      <button class="tab active" onclick="switchTab('custom')">텍스트 입력</button>
+      <button class="tab" onclick="switchTab('scenario')">시나리오 파일</button>
+    </div>
+
+    <!-- 텍스트 입력 탭 -->
+    <div id="custom-tab" class="tab-content active">
+      <div class="section">
+        <div class="form-group">
+          <label for="voiceSelect">음성 선택</label>
+          <select id="voiceSelect">
+            <option value="">로딩 중...</option>
+          </select>
+          <div id="voiceInfo" class="voice-info" style="display: none;"></div>
+        </div>
+
+        <div class="form-group">
+          <label for="textInput">변환할 텍스트</label>
+          <textarea id="textInput" placeholder="여기에 텍스트를 입력하세요...">안녕하세요, 수퍼톤 API를 사용한 음성 합성 테스트입니다.</textarea>
+        </div>
+
+        <div class="form-group">
+          <label for="languageSelect">언어</label>
+          <select id="languageSelect">
+            <option value="ko">한국어</option>
+            <option value="en">영어</option>
+            <option value="ja">일본어</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="styleSelect">스타일</label>
+          <select id="styleSelect">
+            <option value="neutral">중립적</option>
+            <option value="happy">행복한</option>
+            <option value="sad">슬픈</option>
+            <option value="angry">화난</option>
+          </select>
+        </div>
+
+        <button onclick="convertText()">음성으로 변환</button>
+      </div>
+
+      <div class="loading" id="customLoading">
+        <div class="spinner"></div>
+        <p>음성 생성 중...</p>
+      </div>
+
+      <div class="error-message" id="customError"></div>
+
+      <div class="audio-player" id="customAudioPlayer">
+        <p class="success-message">변환 완료!</p>
+        <audio id="customAudio" controls></audio>
+        <button onclick="downloadAudio('custom')" style="margin-top: 10px;">다운로드</button>
+      </div>
+    </div>
+
+    <!-- 시나리오 파일 탭 -->
+    <div id="scenario-tab" class="tab-content">
+      <div class="section">
+        <div class="section-title">시나리오 파일 변환</div>
+        <p style="color: #666; margin-bottom: 20px;">
+          서버의 '시나리오.txt' 파일을 음성으로 변환합니다.
+        </p>
+
+        <div class="form-group">
+          <label for="scenarioVoiceSelect">음성 선택</label>
+          <select id="scenarioVoiceSelect">
+            <option value="">로딩 중...</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="scenarioLanguageSelect">언어</label>
+          <select id="scenarioLanguageSelect">
+            <option value="ko">한국어</option>
+            <option value="en">영어</option>
+            <option value="ja">일본어</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="scenarioStyleSelect">스타일</label>
+          <select id="scenarioStyleSelect">
+            <option value="neutral">중립적</option>
+            <option value="happy">행복한</option>
+            <option value="sad">슬픈</option>
+            <option value="angry">화난</option>
+          </select>
+        </div>
+
+        <button onclick="convertScenario()">시나리오 변환</button>
+      </div>
+
+      <div class="loading" id="scenarioLoading">
+        <div class="spinner"></div>
+        <p>음성 생성 중...</p>
+      </div>
+
+      <div class="error-message" id="scenarioError"></div>
+
+      <div class="audio-player" id="scenarioAudioPlayer">
+        <p class="success-message">변환 완료!</p>
+        <audio id="scenarioAudio" controls></audio>
+        <button onclick="downloadAudio('scenario')" style="margin-top: 10px;">다운로드</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let voices = [];
+    let currentAudioBlob = null;
+
+    // 페이지 로드 시 음성 목록 가져오기
+    window.addEventListener('DOMContentLoaded', async () => {
+      await loadVoices();
+    });
+
+    // 탭 전환
+    function switchTab(tabName) {
+      const tabs = document.querySelectorAll('.tab');
+      const contents = document.querySelectorAll('.tab-content');
+
+      tabs.forEach(tab => tab.classList.remove('active'));
+      contents.forEach(content => content.classList.remove('active'));
+
+      event.target.classList.add('active');
+      document.getElementById(`${tabName}-tab`).classList.add('active');
+    }
+
+    // 음성 목록 로드 (모든 페이지 가져오기)
+    async function loadVoices() {
+      try {
+        let allVoices = [];
+        let nextPageToken = null;
+
+        // 페이지네이션 처리: 모든 음성 가져오기
+        do {
+          const url = nextPageToken
+            ? `/api/voices?page_size=100&next_page_token=${nextPageToken}`
+            : '/api/voices?page_size=100';
+
+          const response = await fetch(url);
+          const data = await response.json();
+
+          const items = data.items || data.voices || [];
+          allVoices = allVoices.concat(items);
+
+          nextPageToken = data.next_page_token;
+        } while (nextPageToken);
+
+        // 한국어 지원 음성만 필터링
+        voices = allVoices.filter(voice => {
+          const languages = voice.language || [];
+          return languages.includes('ko');
+        });
+
+        console.log(`전체 음성: ${allVoices.length}개, 한국어 지원: ${voices.length}개`);
+
+        const voiceSelect = document.getElementById('voiceSelect');
+        const scenarioVoiceSelect = document.getElementById('scenarioVoiceSelect');
+
+        voiceSelect.innerHTML = '';
+        scenarioVoiceSelect.innerHTML = '';
+
+        if (voices.length === 0) {
+          voiceSelect.innerHTML = '<option value="">음성을 찾을 수 없습니다</option>';
+          scenarioVoiceSelect.innerHTML = '<option value="">음성을 찾을 수 없습니다</option>';
+          return;
+        }
+
+        voices.forEach(voice => {
+          const option = document.createElement('option');
+          option.value = voice.voice_id;
+          option.textContent = `${voice.name} (${voice.gender}, ${voice.age})`;
+          option.dataset.voice = JSON.stringify(voice);
+
+          voiceSelect.appendChild(option.cloneNode(true));
+          scenarioVoiceSelect.appendChild(option);
+        });
+
+        // 첫 번째 음성 정보 표시
+        if (voices.length > 0) {
+          updateVoiceInfo();
+          updateScenarioVoiceInfo();
+        }
+
+        voiceSelect.addEventListener('change', updateVoiceInfo);
+        scenarioVoiceSelect.addEventListener('change', updateScenarioVoiceInfo);
+
+      } catch (error) {
+        console.error('음성 목록 로드 실패:', error);
+        showError('custom', '음성 목록을 불러올 수 없습니다.');
+      }
+    }
+
+    // 음성 정보 업데이트
+    function updateVoiceInfo() {
+      const voiceSelect = document.getElementById('voiceSelect');
+      const selectedOption = voiceSelect.options[voiceSelect.selectedIndex];
+
+      if (selectedOption && selectedOption.dataset.voice) {
+        const voice = JSON.parse(selectedOption.dataset.voice);
+        const voiceInfo = document.getElementById('voiceInfo');
+
+        voiceInfo.innerHTML = `
+          <strong>${voice.name}</strong><br>
+          언어: ${voice.language.join(', ')} | 스타일: ${voice.styles.join(', ')}
+        `;
+        voiceInfo.style.display = 'block';
+
+        // 스타일 선택 박스 업데이트
+        updateStyleOptions('styleSelect', voice.styles);
+      }
+    }
+
+    // 스타일 옵션 업데이트
+    function updateStyleOptions(selectId, availableStyles) {
+      const styleSelect = document.getElementById(selectId);
+      const currentValue = styleSelect.value;
+
+      styleSelect.innerHTML = '';
+
+      // 사용 가능한 스타일만 추가
+      availableStyles.forEach(style => {
+        const option = document.createElement('option');
+        option.value = style;
+
+        // 스타일 이름을 한글로 변환
+        const styleNames = {
+          'neutral': '중립적',
+          'happy': '행복한',
+          'sad': '슬픈',
+          'angry': '화난',
+          'serene': '고요한',
+          'embarrassed': '당황한',
+          'painful': '고통스러운',
+          'curious': '호기심 많은',
+          'shy': '수줍은',
+          'friendly': '친근한',
+          'disgusted': '역겨운',
+          'surprised': '놀란',
+          'admiring': '감탄하는',
+          'anxious': '불안한',
+          'kind': '친절한',
+          'annoyed': '짜증난',
+          'triumphant': '승리한',
+          'suspicious': '의심스러운'
+        };
+
+        option.textContent = styleNames[style] || style;
+        styleSelect.appendChild(option);
+      });
+
+      // 이전 선택값이 있으면 유지
+      if (availableStyles.includes(currentValue)) {
+        styleSelect.value = currentValue;
+      }
+    }
+
+    // 시나리오 탭 음성 정보 업데이트
+    function updateScenarioVoiceInfo() {
+      const voiceSelect = document.getElementById('scenarioVoiceSelect');
+      const selectedOption = voiceSelect.options[voiceSelect.selectedIndex];
+
+      if (selectedOption && selectedOption.dataset.voice) {
+        const voice = JSON.parse(selectedOption.dataset.voice);
+
+        // 스타일 선택 박스 업데이트
+        updateStyleOptions('scenarioStyleSelect', voice.styles);
+      }
+    }
+
+    // 텍스트 변환
+    async function convertText() {
+      const text = document.getElementById('textInput').value;
+      const voiceId = document.getElementById('voiceSelect').value;
+      const language = document.getElementById('languageSelect').value;
+      const style = document.getElementById('styleSelect').value;
+
+      if (!text.trim()) {
+        showError('custom', '텍스트를 입력해주세요.');
+        return;
+      }
+
+      if (!voiceId) {
+        showError('custom', '음성을 선택해주세요.');
+        return;
+      }
+
+      showLoading('custom', true);
+      hideError('custom');
+      hideAudioPlayer('custom');
+
+      try {
+        const response = await fetch('/api/text-to-speech', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            text,
+            voice_id: voiceId,
+            language,
+            style
+          })
+        });
+
+        if (!response.ok) {
+          throw new Error('변환 실패');
+        }
+
+        const audioBlob = await response.blob();
+        currentAudioBlob = audioBlob;
+        const audioUrl = URL.createObjectURL(audioBlob);
+
+        const audioElement = document.getElementById('customAudio');
+        audioElement.src = audioUrl;
+
+        showAudioPlayer('custom');
+
+      } catch (error) {
+        console.error('변환 실패:', error);
+        showError('custom', '음성 변환에 실패했습니다. 다시 시도해주세요.');
+      } finally {
+        showLoading('custom', false);
+      }
+    }
+
+    // 시나리오 변환
+    async function convertScenario() {
+      const voiceId = document.getElementById('scenarioVoiceSelect').value;
+      const language = document.getElementById('scenarioLanguageSelect').value;
+      const style = document.getElementById('scenarioStyleSelect').value;
+
+      if (!voiceId) {
+        showError('scenario', '음성을 선택해주세요.');
+        return;
+      }
+
+      showLoading('scenario', true);
+      hideError('scenario');
+      hideAudioPlayer('scenario');
+
+      try {
+        const response = await fetch('/api/convert-scenario', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            voice_id: voiceId,
+            language,
+            style
+          })
+        });
+
+        if (!response.ok) {
+          const errorData = await response.json();
+          throw new Error(errorData.message || '변환 실패');
+        }
+
+        const audioBlob = await response.blob();
+        currentAudioBlob = audioBlob;
+        const audioUrl = URL.createObjectURL(audioBlob);
+
+        const audioElement = document.getElementById('scenarioAudio');
+        audioElement.src = audioUrl;
+
+        showAudioPlayer('scenario');
+
+      } catch (error) {
+        console.error('시나리오 변환 실패:', error);
+        showError('scenario', `시나리오 변환에 실패했습니다: ${error.message}`);
+      } finally {
+        showLoading('scenario', false);
+      }
+    }
+
+    // 오디오 다운로드
+    function downloadAudio(type) {
+      if (!currentAudioBlob) return;
+
+      const url = URL.createObjectURL(currentAudioBlob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = type === 'scenario' ? 'scenario.wav' : 'speech.wav';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    // UI 헬퍼 함수
+    function showLoading(type, show) {
+      document.getElementById(`${type}Loading`).classList.toggle('active', show);
+    }
+
+    function showError(type, message) {
+      const errorEl = document.getElementById(`${type}Error`);
+      errorEl.textContent = message;
+      errorEl.classList.add('active');
+    }
+
+    function hideError(type) {
+      document.getElementById(`${type}Error`).classList.remove('active');
+    }
+
+    function showAudioPlayer(type) {
+      document.getElementById(`${type}AudioPlayer`).classList.add('active');
+    }
+
+    function hideAudioPlayer(type) {
+      document.getElementById(`${type}AudioPlayer`).classList.remove('active');
+    }
+  </script>
+</body>
+</html>
